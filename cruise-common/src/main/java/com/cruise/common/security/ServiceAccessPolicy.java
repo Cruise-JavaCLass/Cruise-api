@@ -23,6 +23,7 @@ public final class ServiceAccessPolicy implements AccessPolicy {
         // These endpoints prove credentials/token in their payload, and retain their existing 405 contract.
         if (PUBLIC_AUTH.contains(path)) return publicAccess();
         if (SESSION.contains(path)) return authenticated();
+        if (read && under(path, "/api/v1/passenger")) return authenticated();
         if (under(path, "/api/v1/safety")) return require(SAFETY_MANAGE);
         if (under(path, "/api/auth/users") || under(path, "/api/auth/roles")) return require(USERS_MANAGE);
         if (under(path, "/api/admin/audit")) return require(SECURITY_AUDIT_READ);
@@ -48,6 +49,7 @@ public final class ServiceAccessPolicy implements AccessPolicy {
         if (under(path, "/api/service-recovery")) return require(FINANCE_MANAGE);
         if (under(path, "/api/pos") || under(path, "/api/v1/pos")) {
             String posPath = path.replaceFirst("^/api/v1/pos", "/api/pos");
+            if (under(posPath, "/api/pos/sync/conflicts")) return require(FINANCE_MANAGE);
             if (under(posPath, "/api/pos/reports")) return require(REPORTS_READ);
             if (under(posPath, "/api/pos/auth/manifest")) return require(POS_OPERATE);
             if (!read && posPath.matches("/api/pos/transactions/[^/]+/(refund|void)")) return require(FINANCE_MANAGE);
