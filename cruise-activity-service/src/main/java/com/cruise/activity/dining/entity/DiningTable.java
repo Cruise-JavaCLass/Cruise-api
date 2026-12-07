@@ -8,6 +8,7 @@ import lombok.*;
 @Entity
 @Table(
     name = "dining_tables",
+    check = @CheckConstraint(name = "chk_dining_table_capacity", constraint = "capacity IN (2, 4, 8)"),
     uniqueConstraints = {
         @UniqueConstraint(
             name = "uk_dining_table_restaurant_number",
