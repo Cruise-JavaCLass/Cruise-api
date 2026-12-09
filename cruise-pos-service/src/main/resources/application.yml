@@ -45,3 +45,10 @@ pos:
 jwt:
   # Bắt buộc set qua biến môi trường JWT_SECRET. Không có giá trị mặc định trong mã nguồn.
   secret: ${JWT_SECRET:}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /docs
+    persist-authorization: true

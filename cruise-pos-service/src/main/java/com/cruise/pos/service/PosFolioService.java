@@ -34,13 +34,19 @@ public class PosFolioService {
     private final GuestFolioLedgerRepository guestFolioLedgerRepository;
 
     public void seedDefaultFolios() {
+        seedFolioIfAbsent("402", "Nguyễn Văn Minh", 1L, BigDecimal.valueOf(2000.00));
+        seedFolioIfAbsent("718", "Trần Thị Thu Thảo", 2L, BigDecimal.valueOf(3000.00));
+        seedFolioIfAbsent("505", "Lê Hoàng Nam", 3L, BigDecimal.valueOf(1500.00));
+        seedFolioIfAbsent("812", "Phạm Hồng Ánh", 4L, BigDecimal.valueOf(2500.00));
+        seedFolioIfAbsent("304", "Đỗ Quốc Bảo", 5L, BigDecimal.valueOf(1500.00));
         seedFolioIfAbsent("CABIN-7012", "Nguyễn Văn An", 101L, BigDecimal.valueOf(2000.00));
         seedFolioIfAbsent("CABIN-8015", "Trần Thị Mai", 102L, BigDecimal.valueOf(1500.00));
         seedFolioIfAbsent("CABIN-9020", "Lê Hoàng Long", 103L, BigDecimal.valueOf(3000.00));
     }
 
     private void seedFolioIfAbsent(String cabinNumber, String guestName, Long passengerId, BigDecimal limit) {
-        if (folioRepository.findByCabinNumber(cabinNumber).isEmpty()) {
+        if (folioRepository.findByCabinNumber(cabinNumber).isEmpty()
+                && folioRepository.findByPassengerId(passengerId).isEmpty()) {
             CabinFolioAccount account = CabinFolioAccount.builder()
                     .cabinNumber(cabinNumber)
                     .primaryGuestName(guestName)

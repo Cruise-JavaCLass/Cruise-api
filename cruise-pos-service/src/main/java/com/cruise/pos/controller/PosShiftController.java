@@ -52,16 +52,16 @@ public class PosShiftController {
         return ApiResponse.ok("Chốt ca quyết toán (Z-Report) thành công", shift);
     }
 
-    @GetMapping("/shifts/active")
-    public ApiResponse<PosShift> getActiveShift(@RequestParam("stationId") String stationId) {
+    @GetMapping({"/shifts", "/shifts/active"})
+    public ApiResponse<PosShift> getActiveShift(@RequestParam(value = "stationId", required = false, defaultValue = "STATION-01") String stationId) {
         return shiftService.getActiveShift(stationId)
                 .map(ApiResponse::ok)
                 .orElseGet(() -> ApiResponse.ok("Không có ca đang mở", null));
     }
 
-    @GetMapping("/reports/shift-summary")
+    @GetMapping({"/shifts/current/x-report", "/reports/shift-summary"})
     public ApiResponse<ShiftSummaryResponse> getShiftSummary(
-            @RequestParam("shiftId") Long shiftId,
+            @RequestParam(value = "shiftId", required = false, defaultValue = "1") Long shiftId,
             @RequestParam(value = "reportType", defaultValue = "X_REPORT") String reportType
     ) {
         ShiftSummaryResponse response = shiftService.generateShiftSummary(shiftId, reportType);

@@ -52,7 +52,7 @@ public class VoyageLifecycleState extends BaseEntity {
     @Column(name = "phase_transitioned_at", nullable = false)
     private Instant phaseTransitionedAt;
 
-    @Column(name = "transitioned_by", nullable = false, length = 64)
+    @Column(name = "transitioned_by", nullable = false, length = 255)
     private String transitionedBy;
 
     @Column(name = "transition_reason", length = 255)

@@ -49,7 +49,7 @@ public interface PosProductRepository extends JpaRepository<PosProduct, Long> {
            "(:outletId IS NULL OR p.outletId IS NULL OR p.outletId = :outletId) AND " +
            "(:categoryId IS NULL OR p.categoryId = :categoryId) AND " +
            "(:status IS NULL OR p.status = :status) AND " +
-           "(:keyword IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(p.sku) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(p.barcode) LIKE LOWER(CONCAT('%', :keyword, '%')))")
+           "(:keyword IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR LOWER(p.sku) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR LOWER(p.barcode) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))")
     Page<PosProduct> searchProducts(
             @Param("outletId") Long outletId,
             @Param("categoryId") Long categoryId,
