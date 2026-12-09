@@ -11,6 +11,33 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 20s
 
+cruise:
+  openapi:
+    description: "Unified OpenAPI Explorer for Cruise Management System. Switch definitions in the top-right dropdown, or open each service's /docs directly (8081 Auth, 8082 Itinerary, 8083 Activity, 8084 POS) for direct Try-it-out."
+  services:
+    auth-url: ${CRUISE_AUTH_BASE_URL:http://localhost:8081}
+    itinerary-url: ${CRUISE_ITINERARY_BASE_URL:http://localhost:8082}
+    activity-url: ${CRUISE_ACTIVITY_BASE_URL:http://localhost:8083}
+    pos-url: ${CRUISE_POS_BASE_URL:http://localhost:8084}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /docs
+    persist-authorization: true
+    urls:
+      - name: Gateway (8080)
+        url: /v3/api-docs
+      - name: Auth Service (8081)
+        url: /v3/api-docs/service/auth
+      - name: Itinerary Service (8082)
+        url: /v3/api-docs/service/itinerary
+      - name: Activity Service (8083)
+        url: /v3/api-docs/service/activity
+      - name: POS Service (8084)
+        url: /v3/api-docs/service/pos
+
 logging:
   level:
     root: INFO
