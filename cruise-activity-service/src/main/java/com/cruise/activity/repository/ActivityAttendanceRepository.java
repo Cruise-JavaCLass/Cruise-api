@@ -41,9 +41,9 @@ public interface ActivityAttendanceRepository extends JpaRepository<ActivityAtte
 
     @Query("SELECT a FROM ActivityAttendance a WHERE a.activityId = :activityId AND a.active = true " +
             "AND (:status IS NULL OR a.status = :status) " +
-            "AND (:keyword IS NULL OR LOWER(a.passengerName) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-            "     OR LOWER(a.cabinNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-            "     OR LOWER(a.rfidTag) LIKE LOWER(CONCAT('%', :keyword, '%')))")
+            "AND (:keyword IS NULL OR LOWER(a.passengerName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+            "     OR LOWER(a.cabinNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+            "     OR LOWER(a.rfidTag) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))")
     Page<ActivityAttendance> searchRoster(
             @Param("activityId") Long activityId,
             @Param("status") ActivityAttendanceStatus status,

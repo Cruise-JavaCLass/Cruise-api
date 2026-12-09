@@ -42,9 +42,9 @@ public interface ShoreExcursionRepository extends JpaRepository<ShoreExcursion, 
     @Query("SELECT e FROM ShoreExcursion e WHERE e.tourId = :tourId AND e.active = true " +
             "AND (:portId IS NULL OR e.portId = :portId) " +
             "AND (:dayNumber IS NULL OR e.dayNumber = :dayNumber) " +
-            "AND (:keyword IS NULL OR LOWER(e.title) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-            "     OR LOWER(e.portName) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-            "     OR LOWER(e.localProvider) LIKE LOWER(CONCAT('%', :keyword, '%')))")
+            "AND (:keyword IS NULL OR LOWER(e.title) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+            "     OR LOWER(e.portName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+            "     OR LOWER(e.localProvider) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))")
     Page<ShoreExcursion> findPagedExcursions(
             @Param("tourId") Long tourId,
             @Param("portId") Long portId,

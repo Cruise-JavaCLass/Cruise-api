@@ -72,9 +72,9 @@ public interface ExcursionPassengerRepository extends JpaRepository<ExcursionPas
     @Query("""
         SELECT ep FROM ExcursionPassenger ep
         WHERE ep.excursionId = :excursionId
-          AND (:search IS NULL OR LOWER(ep.passengerName) LIKE LOWER(CONCAT('%', :search, '%'))
-                             OR LOWER(ep.cabinNumber) LIKE LOWER(CONCAT('%', :search, '%'))
-                             OR LOWER(ep.ticketCode) LIKE LOWER(CONCAT('%', :search, '%')))
+          AND (:search IS NULL OR LOWER(ep.passengerName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                             OR LOWER(ep.cabinNumber) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                             OR LOWER(ep.ticketCode) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
           AND (:bookingStatus IS NULL OR ep.bookingStatus = :bookingStatus)
           AND (:specialAssistance IS NULL
                OR (:specialAssistance = true AND ep.specialRequirements IS NOT NULL AND TRIM(ep.specialRequirements) <> '')

@@ -94,4 +94,27 @@ class ExcursionFeedbackControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].isFlagged").value(true));
     }
+
+    @Test
+    @DisplayName("GET /api/excursions/reviews: Lấy tất cả đánh giá phân trang cho STAFF")
+    void testGetAllReviews_Success() throws Exception {
+        ExcursionReviewResponse response = new ExcursionReviewResponse(
+                1L, 2L, 10L, 4, 4, 4, 4, "Rất tốt", false, null, LocalDateTime.now()
+        );
+        when(reviewService.getAllReviews(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(response)));
+
+        mockMvc.perform(get("/api/excursions/reviews")
+                        .header("X-Caller-Role", "STAFF"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[0].id").value(1));
+    }
+
+    @Test
+    @DisplayName("GET /api/excursions/reviews: Chặn 403 nếu caller role là PASSENGER")
+    void testGetAllReviews_Forbidden() throws Exception {
+        mockMvc.perform(get("/api/excursions/reviews")
+                        .header("X-Caller-Role", "PASSENGER"))
+                .andExpect(status().isForbidden());
+    }
 }

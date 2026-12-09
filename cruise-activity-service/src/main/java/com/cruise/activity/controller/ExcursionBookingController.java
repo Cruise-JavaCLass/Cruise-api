@@ -29,8 +29,10 @@ public class ExcursionBookingController {
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<ExcursionBookingResponse> bookExcursion(
             @PathVariable Long id,
-            @Valid @RequestBody ExcursionBookingRequest request
+            @Valid @RequestBody ExcursionBookingRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest
     ) {
+        com.cruise.activity.security.PassengerOwnershipSupport.verifyPassengerAccess(httpRequest, request.getPassengerId());
         return ApiResponse.ok("Đặt tour trên bờ thành công", bookingService.bookExcursion(id, request));
     }
 
@@ -52,9 +54,13 @@ public class ExcursionBookingController {
     @GetMapping({"/{id}/bookings/my", "/bookings/my"})
     public ApiResponse<List<PassengerExcursionBookingDto>> getMyBookings(
             @PathVariable(required = false) Long id,
-            @RequestParam(defaultValue = "1") Long passengerId
+            @RequestParam(required = false) Long passengerId,
+            jakarta.servlet.http.HttpServletRequest httpRequest
     ) {
-        return ApiResponse.ok("Lấy danh sách tour đã đặt thành công", bookingService.getMyBookings(passengerId));
+        Long effectiveId = com.cruise.activity.security.PassengerOwnershipSupport
+                .resolveEffectivePassengerId(httpRequest, passengerId);
+        return ApiResponse.ok("Lấy danh sách tour đã đặt thành công",
+                bookingService.getMyBookings(effectiveId != null ? effectiveId : 1L));
     }
 
     /**

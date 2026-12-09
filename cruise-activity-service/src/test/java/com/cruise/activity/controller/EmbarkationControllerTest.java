@@ -179,4 +179,26 @@ class EmbarkationControllerTest {
                 .andExpect(header().string("Content-Disposition", "attachment; filename=\"border_control_manifest_tour_101.csv\""))
                 .andExpect(content().contentType("text/csv; charset=UTF-8"));
     }
+
+    @Test
+    @DisplayName("POST /api/activities/passengers/{id}/embarkation/health-declaration - returns 200 OK")
+    void submitHealthDeclaration_Success() throws Exception {
+        PassengerEmbarkationProfileDto profile = PassengerEmbarkationProfileDto.builder()
+                .id(1L)
+                .fullName("John Doe")
+                .cabinNumber("Suite-101")
+                .healthDeclarationCompleted(true)
+                .checkInStatus(CheckInStatus.NOT_CHECKED_IN)
+                .build();
+
+        when(embarkationService.submitHealthDeclaration(eq(1L), any())).thenReturn(profile);
+
+        String jsonBody = "{\"healthDeclarationCompleted\":true,\"hasHealthSymptoms\":false}";
+
+        mockMvc.perform(post("/api/activities/passengers/1/embarkation/health-declaration")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.healthDeclarationCompleted").value(true));
+    }
 }

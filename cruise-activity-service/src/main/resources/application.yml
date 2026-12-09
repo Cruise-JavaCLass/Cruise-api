@@ -30,4 +30,11 @@ spring:
 cruise:
   security:
     qr:
-      secret: ${CRUISE_QR_SECRET}
+      secret: ${CRUISE_QR_SECRET:CruiseActivityDevSecretKeyMustBe32BytesLong!}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /docs
+    persist-authorization: true

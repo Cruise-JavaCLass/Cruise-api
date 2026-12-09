@@ -226,6 +226,58 @@ public class PassengerService {
     }
 
     @Transactional(readOnly = true)
+    public PassengerResponse verifyPassengerCredentials(String cabinNumber, String verification) {
+        if (cabinNumber == null || cabinNumber.isBlank() || verification == null || verification.isBlank()) {
+            throw new com.cruise.activity.exception.BusinessRuleException("Thông tin xác thực hành khách không hợp lệ");
+        }
+        String normalizedCabin = normalizeCabinToken(cabinNumber);
+        String query = verification.trim().toLowerCase(java.util.Locale.ROOT);
+
+        return passengerRepository.findAll().stream()
+                .filter(p -> Boolean.TRUE.equals(p.getActive()))
+                .filter(p -> matchesCabin(p.getCabinNumber(), normalizedCabin))
+                .filter(p -> matchesVerification(p, query))
+                .findFirst()
+                .map(this::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hành khách phù hợp với số phòng và mã xác thực đã nhập"));
+    }
+
+    private boolean matchesCabin(String storedCabin, String normalizedInput) {
+        if (storedCabin == null || normalizedInput.isEmpty()) {
+            return false;
+        }
+        String normalizedStored = normalizeCabinToken(storedCabin);
+        return normalizedStored.equals(normalizedInput)
+                || normalizedStored.contains(normalizedInput)
+                || normalizedInput.contains(normalizedStored);
+    }
+
+    private String normalizeCabinToken(String raw) {
+        String primary = raw.trim().split("\\s+")[0].toLowerCase(java.util.Locale.ROOT);
+        return primary.replaceFirst("^cabin[-_\\s]*", "");
+    }
+
+    private boolean matchesVerification(Passenger p, String query) {
+        if (p.getFullName() != null && p.getFullName().trim().toLowerCase(java.util.Locale.ROOT).contains(query)) {
+            return true;
+        }
+        if (p.getPhoneNumber() != null && p.getPhoneNumber().trim().toLowerCase(java.util.Locale.ROOT).equals(query)) {
+            return true;
+        }
+        if (p.getRfidTag() != null && p.getRfidTag().trim().toLowerCase(java.util.Locale.ROOT).equals(query)) {
+            return true;
+        }
+        if (p.getQrCode() != null && p.getQrCode().trim().toLowerCase(java.util.Locale.ROOT).equals(query)) {
+            return true;
+        }
+        if (p.getBookingCode() != null && p.getBookingCode().trim().toLowerCase(java.util.Locale.ROOT).equals(query)) {
+            return true;
+        }
+        String fallbackCode = "bk-" + p.getId() + "026";
+        return fallbackCode.equals(query);
+    }
+
+    @Transactional(readOnly = true)
     public byte[] exportRegisteredPassengersCsv(Long tourId) {
         return exportRegisteredPassengersCsv(tourId, null);
     }

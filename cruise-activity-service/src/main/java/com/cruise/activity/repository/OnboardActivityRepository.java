@@ -46,9 +46,9 @@ public interface OnboardActivityRepository extends JpaRepository<OnboardActivity
 
     @Query("SELECT a FROM OnboardActivity a WHERE a.tourId = :tourId AND a.active = true " +
             "AND (:dayNumber IS NULL OR a.dayNumber = :dayNumber) " +
-            "AND (:category IS NULL OR LOWER(a.category) = LOWER(:category)) " +
-            "AND (:keyword IS NULL OR LOWER(a.title) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-            "     OR LOWER(a.location) LIKE LOWER(CONCAT('%', :keyword, '%')))")
+            "AND (:category IS NULL OR LOWER(a.category) = LOWER(CAST(:category AS string))) " +
+            "AND (:keyword IS NULL OR LOWER(a.title) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+            "     OR LOWER(a.location) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))")
     Page<OnboardActivity> findPagedActivities(
             @Param("tourId") Long tourId,
             @Param("dayNumber") Integer dayNumber,

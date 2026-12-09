@@ -72,9 +72,9 @@ public interface PassengerRepository extends JpaRepository<Passenger, Long> {
 
     @Query("SELECT p FROM Passenger p WHERE p.tourId = :tourId AND p.active = true AND " +
             "(:status IS NULL OR p.registrationStatus = :status) AND " +
-            "(:keyword IS NULL OR LOWER(p.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-            "LOWER(p.cabinNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-            "LOWER(p.rfidTag) LIKE LOWER(CONCAT('%', :keyword, '%')))")
+            "(:keyword IS NULL OR LOWER(p.fullName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+            "LOWER(p.cabinNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+            "LOWER(p.rfidTag) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))")
     Page<Passenger> searchPassengersWithStatus(
             @Param("tourId") Long tourId,
             @Param("keyword") String keyword,

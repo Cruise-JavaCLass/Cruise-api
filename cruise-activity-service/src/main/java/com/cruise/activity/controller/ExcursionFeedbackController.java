@@ -35,6 +35,15 @@ public class ExcursionFeedbackController {
         return ApiResponse.ok("Gửi đánh giá tour bờ thành công", response);
     }
 
+    @GetMapping({"/api/v1/shore-excursions/reviews", "/api/excursions/reviews"})
+    public ApiResponse<Page<ExcursionReviewResponse>> getAllReviews(
+            @RequestHeader(value = "X-Caller-Role", required = false) String callerRole,
+            Pageable pageable
+    ) {
+        verifyStaffAuthorization(callerRole);
+        return ApiResponse.ok("Lấy tất cả đánh giá tour bờ thành công", reviewService.getAllReviews(pageable));
+    }
+
     @GetMapping({"/api/v1/shore-excursions/{id}/reviews", "/api/excursions/{id}/reviews"})
     public ApiResponse<Page<ExcursionReviewResponse>> getReviews(
             @PathVariable("id") Long id,
