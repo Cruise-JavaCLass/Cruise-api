@@ -52,6 +52,11 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
+    public List<User> getAllUsers() {
+        return userRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
     public Optional<User> getUserByUsername(String username) {
         return userRepository.findByUsername(username);
     }
@@ -74,6 +79,36 @@ public class UserService {
             userRepository.delete(user);
             recordIdentityChange("USER_DELETED", user);
         });
+    }
+
+    public java.util.Optional<User> getUserById(Long id) {
+        return userRepository.findById(id);
+    }
+
+    public User setUserActive(Long id, boolean active) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
+        user.setActive(active);
+        User saved = userRepository.save(user);
+        recordIdentityChange(active ? "USER_ACTIVATED" : "USER_DEACTIVATED", saved);
+        return saved;
+    }
+
+    public User updateUser(Long id, com.cruise.auth.dto.UserDto dto) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
+        if (dto.getFullName() != null && !dto.getFullName().isBlank()) {
+            user.setFullName(dto.getFullName().trim());
+        }
+        if (dto.getEmail() != null && !dto.getEmail().isBlank()) {
+            user.setEmail(dto.getEmail().trim());
+        }
+        if (dto.getRole() != null) {
+            user.setRole(dto.getRole());
+        }
+        User saved = userRepository.save(user);
+        recordIdentityChange("USER_UPDATED", saved);
+        return saved;
     }
 
     private void recordIdentityChange(String action, User user) {

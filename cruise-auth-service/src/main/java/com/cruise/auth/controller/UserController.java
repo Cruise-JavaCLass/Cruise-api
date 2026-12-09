@@ -29,6 +29,14 @@ public class UserController {
         this(userService, (com.cruise.auth.service.JwtService) null);
     }
 
+    @GetMapping
+    public ResponseEntity<ApiResponse<java.util.List<com.cruise.auth.dto.UserResponseDto>>> getAllUsers() {
+        java.util.List<com.cruise.auth.dto.UserResponseDto> users = userService.getAllUsers().stream()
+                .map(this::mapToResponseDto)
+                .toList();
+        return ResponseEntity.ok(ApiResponse.ok("Users retrieved successfully", users));
+    }
+
     @PostMapping
     public ResponseEntity<ApiResponse<com.cruise.auth.dto.UserResponseDto>> createUser(@jakarta.validation.Valid @RequestBody com.cruise.auth.dto.UserDto userDto) {
         try {
@@ -54,12 +62,18 @@ public class UserController {
         }
     }
 
-    @GetMapping("/{username}")
-    public ResponseEntity<ApiResponse<com.cruise.auth.dto.UserResponseDto>> getUserByUsername(@PathVariable String username) {
-        Optional<User> user = userService.getUserByUsername(username);
+    @GetMapping("/{identifier}")
+    public ResponseEntity<ApiResponse<com.cruise.auth.dto.UserResponseDto>> getUserByUsername(@PathVariable String identifier) {
+        Optional<User> user = Optional.empty();
+        if (identifier != null && identifier.matches("\\d+")) {
+            user = userService.getUserById(Long.parseLong(identifier));
+        }
+        if (user.isEmpty()) {
+            user = userService.getUserByUsername(identifier);
+        }
         return user.map(u -> ResponseEntity.ok(ApiResponse.ok("User found", mapToResponseDto(u))))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body(ApiResponse.error("User not found: " + username)));
+                        .body(ApiResponse.error("User not found: " + identifier)));
     }
 
     @DeleteMapping("/{username}")
@@ -83,6 +97,82 @@ public class UserController {
         }
         userService.deleteUserByUsername(username);
         return ResponseEntity.ok(ApiResponse.ok("User deleted successfully", null));
+    }
+
+    @PatchMapping("/{id}/activate")
+    public ResponseEntity<ApiResponse<com.cruise.auth.dto.UserResponseDto>> activateUser(
+            @PathVariable Long id,
+            @RequestHeader(value = "Authorization", required = false) String authHeader
+    ) {
+        return updateUserActiveStatus(id, true, authHeader);
+    }
+
+    @PatchMapping("/{id}/deactivate")
+    public ResponseEntity<ApiResponse<com.cruise.auth.dto.UserResponseDto>> deactivateUser(
+            @PathVariable Long id,
+            @RequestHeader(value = "Authorization", required = false) String authHeader
+    ) {
+        return updateUserActiveStatus(id, false, authHeader);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<com.cruise.auth.dto.UserResponseDto>> updateUser(
+            @PathVariable Long id,
+            @RequestBody com.cruise.auth.dto.UserDto userDto,
+            @RequestHeader(value = "Authorization", required = false) String authHeader
+    ) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Missing or invalid Authorization header"));
+        }
+        String token = authHeader.substring(7).trim();
+        if (jwtService == null || !jwtService.validateToken(token)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Invalid or expired authentication token"));
+        }
+        String role = jwtService.extractRole(token);
+        if (!isAdministrator(role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.error("Access denied: Administrator privileges required"));
+        }
+        try {
+            User updated = userService.updateUser(id, userDto);
+            return ResponseEntity.ok(ApiResponse.ok("User updated successfully", mapToResponseDto(updated)));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(ApiResponse.error(ex.getMessage()));
+        }
+    }
+
+    private ResponseEntity<ApiResponse<com.cruise.auth.dto.UserResponseDto>> updateUserActiveStatus(
+            Long id,
+            boolean active,
+            String authHeader
+    ) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Missing or invalid Authorization header"));
+        }
+        String token = authHeader.substring(7).trim();
+        if (jwtService == null || !jwtService.validateToken(token)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Invalid or expired authentication token"));
+        }
+        String role = jwtService.extractRole(token);
+        if (!isAdministrator(role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.error("Access denied: Administrator privileges required"));
+        }
+        try {
+            User updated = userService.setUserActive(id, active);
+            return ResponseEntity.ok(ApiResponse.ok(
+                    active ? "User activated successfully" : "User deactivated successfully",
+                    mapToResponseDto(updated)
+            ));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(ApiResponse.error(ex.getMessage()));
+        }
     }
 
     private com.cruise.auth.dto.UserResponseDto mapToResponseDto(User user) {
