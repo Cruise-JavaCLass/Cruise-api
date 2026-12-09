@@ -77,4 +77,36 @@ class PermissionRulesTest {
         assertThat(policy.requirement("POST", "/api/passenger-portal/catalog").mode()).isEqualTo(AccessRequirement.Mode.DENY);
         assertThat(policy.requirement("POST", "/api/activities/health").mode()).isNotEqualTo(AccessRequirement.Mode.PUBLIC);
     }
+
+    @Test void passengerSelfServiceEndpointsAllowPassengerWhileKeepingStaffRoutesProtected() {
+        for (String[] req : new String[][]{
+                {"GET", "/api/passengers/1/folio"},
+                {"GET", "/api/passengers/1/folio/transactions"},
+                {"POST", "/api/passengers/1/folio/transactions/10/dispute"},
+                {"GET", "/api/activities/excursions/bookings/my"},
+                {"POST", "/api/activities/excursions/1/bookings"},
+                {"DELETE", "/api/activities/excursions/1/bookings/2"},
+                {"GET", "/api/passengers/1/schedule"},
+                {"GET", "/api/passengers/1/summary"},
+                {"GET", "/api/passengers/1/notifications"},
+                {"POST", "/api/activities/passengers/1/embarkation/health-declaration"},
+                {"GET", "/api/activities/1/registrations/my"},
+                {"POST", "/api/activities/1/registrations"}
+        }) {
+            var rule = policy.requirement(req[0], req[1]);
+            assertThat(rule.allows(Role.PASSENGER)).as("%s %s", req[0], req[1]).isTrue();
+            assertThat(rule.allows(Role.SYSTEM_ADMIN)).as("%s %s", req[0], req[1]).isTrue();
+        }
+
+        for (String[] forbidden : new String[][]{
+                {"POST", "/api/passengers/register"},
+                {"GET", "/api/passengers/tour/1"},
+                {"POST", "/api/excursions"},
+                {"POST", "/api/pos/folios/A101/settle"},
+                {"POST", "/api/activities/1/waitlist/2/promote"}
+        }) {
+            assertThat(policy.requirement(forbidden[0], forbidden[1]).allows(Role.PASSENGER))
+                    .as("%s %s", forbidden[0], forbidden[1]).isFalse();
+        }
+    }
 }

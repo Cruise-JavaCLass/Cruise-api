@@ -69,7 +69,7 @@ public final class AuthorizationFilter extends OncePerRequestFilter {
         VerifiedCaller caller = result.get();
         if (rule.mode() == AccessRequirement.Mode.DENY
                 || (rule.mode() == AccessRequirement.Mode.PERMISSION
-                && !RolePermissions.allows(caller.role(), rule.permission()))) {
+                && !rule.allows(caller.role()))) {
             reject(request, response, 403, "FORBIDDEN", "Your role does not have this permission", caller);
             return;
         }
