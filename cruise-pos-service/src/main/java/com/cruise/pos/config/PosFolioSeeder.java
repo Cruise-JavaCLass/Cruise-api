@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile({"dev", "test"})
+@Profile("!prod")
 @RequiredArgsConstructor
 @Slf4j
 public class PosFolioSeeder implements ApplicationRunner {

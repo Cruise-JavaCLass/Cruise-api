@@ -34,6 +34,21 @@ public class PassengerController {
         this.passengerScheduleService = passengerScheduleService;
     }
 
+    @PostMapping("/verify")
+    public ResponseEntity<ApiResponse<PassengerResponse>> verifyPassenger(
+            @Valid @RequestBody com.cruise.activity.dto.PassengerVerifyRequest request
+    ) {
+        try {
+            PassengerResponse verified = passengerService.verifyPassengerCredentials(
+                    request.getCabinNumber(), request.getVerification());
+            return ResponseEntity.ok(ApiResponse.ok("Xác thực hành khách thành công", verified));
+        } catch (com.cruise.activity.exception.ResourceNotFoundException
+                 | com.cruise.activity.exception.BusinessRuleException ex) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Thông tin phòng hoặc mã xác thực không chính xác"));
+        }
+    }
+
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<PassengerResponse> registerPassenger(@Valid @RequestBody RegisterPassengerRequest request) {
@@ -78,7 +93,11 @@ public class PassengerController {
      * @throws com.cruise.activity.exception.ResourceNotFoundException if the passenger is missing or inactive
      */
     @GetMapping("/{id}/summary")
-    public ApiResponse<PassengerBookingSummaryResponse> getPassengerBookingSummary(@PathVariable Long id) {
+    public ApiResponse<PassengerBookingSummaryResponse> getPassengerBookingSummary(
+            @PathVariable Long id,
+            jakarta.servlet.http.HttpServletRequest request
+    ) {
+        com.cruise.activity.security.PassengerOwnershipSupport.verifyPassengerAccess(request, id);
         return ApiResponse.ok("Lấy thông tin tổng quan booking hành khách thành công",
                 passengerService.getPassengerBookingSummary(id));
     }
@@ -92,10 +111,13 @@ public class PassengerController {
      */
     @GetMapping("/summary")
     public ApiResponse<PassengerBookingSummaryResponse> getCurrentPassengerBookingSummary(
-            @RequestParam(defaultValue = "1") Long passengerId
+            @RequestParam(defaultValue = "1") Long passengerId,
+            jakarta.servlet.http.HttpServletRequest request
     ) {
+        Long effectiveId = com.cruise.activity.security.PassengerOwnershipSupport
+                .resolveEffectivePassengerId(request, passengerId);
         return ApiResponse.ok("Lấy thông tin tổng quan booking hành khách hiện tại thành công",
-                passengerService.getPassengerBookingSummary(passengerId));
+                passengerService.getPassengerBookingSummary(effectiveId));
     }
 
     @GetMapping("/rfid/{rfidTag}")
@@ -143,8 +165,10 @@ public class PassengerController {
     public ApiResponse<PersonalScheduleResponse> getPersonalSchedule(
             @PathVariable Long id,
             @RequestParam(required = false) Integer day,
-            @RequestParam(defaultValue = "my") String scope
+            @RequestParam(defaultValue = "my") String scope,
+            jakarta.servlet.http.HttpServletRequest request
     ) {
+        com.cruise.activity.security.PassengerOwnershipSupport.verifyPassengerAccess(request, id);
         return ApiResponse.ok("Lấy lịch trình cá nhân của hành khách thành công",
                 passengerScheduleService.getPersonalSchedule(id, day, scope));
     }
@@ -155,8 +179,10 @@ public class PassengerController {
     @GetMapping("/{id}/personal-schedule/conflicts")
     public ApiResponse<List<ScheduleConflictDto>> getScheduleConflicts(
             @PathVariable Long id,
-            @RequestParam(required = false) Integer day
+            @RequestParam(required = false) Integer day,
+            jakarta.servlet.http.HttpServletRequest request
     ) {
+        com.cruise.activity.security.PassengerOwnershipSupport.verifyPassengerAccess(request, id);
         return ApiResponse.ok("Lấy danh sách xung đột lịch trình thành công",
                 passengerScheduleService.getScheduleConflicts(id, day));
     }

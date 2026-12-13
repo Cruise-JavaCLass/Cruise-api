@@ -4,20 +4,24 @@ import com.cruise.pos.entity.PosTransaction;
 import com.cruise.pos.enums.PaymentMethod;
 import com.cruise.pos.enums.TransactionStatus;
 import jakarta.persistence.LockModeType;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface PosTransactionRepository extends JpaRepository<PosTransaction, Long> {
+public interface PosTransactionRepository extends JpaRepository<PosTransaction, Long>, JpaSpecificationExecutor<PosTransaction> {
 
     Optional<PosTransaction> findByTransactionUuid(String transactionUuid);
 
@@ -37,36 +41,71 @@ public interface PosTransactionRepository extends JpaRepository<PosTransaction, 
 
     List<PosTransaction> findByOriginalTransactionId(Long originalTransactionId);
 
-    @Query("SELECT t FROM PosTransaction t WHERE " +
-            "(:stationId IS NULL OR t.stationId = :stationId) AND " +
-            "(:cashierId IS NULL OR t.cashierId = :cashierId) AND " +
-            "(:status IS NULL OR t.status = :status) AND " +
-            "(:paymentMethod IS NULL OR t.paymentMethod = :paymentMethod) AND " +
-            "(:cabinNumber IS NULL OR t.cabinNumber = :cabinNumber) AND " +
-            "(:startDate IS NULL OR t.createdAt >= :startDate) AND " +
-            "(:endDate IS NULL OR t.createdAt <= :endDate)")
-    Page<PosTransaction> findWithFilters(
-            @Param("stationId") String stationId,
-            @Param("cashierId") String cashierId,
-            @Param("status") TransactionStatus status,
-            @Param("paymentMethod") PaymentMethod paymentMethod,
-            @Param("cabinNumber") String cabinNumber,
-            @Param("startDate") Instant startDate,
-            @Param("endDate") Instant endDate,
+    /**
+     * Queries paginated transactions using dynamic JPA Criteria predicates to avoid PostgreSQL null-parameter type errors.
+     */
+    default Page<PosTransaction> findWithFilters(
+            String stationId,
+            String cashierId,
+            TransactionStatus status,
+            PaymentMethod paymentMethod,
+            String cabinNumber,
+            Instant startDate,
+            Instant endDate,
             Pageable pageable
-    );
+    ) {
+        return findAll(
+                buildFilterSpec(stationId, cashierId, status, paymentMethod, cabinNumber, startDate, endDate),
+                pageable
+        );
+    }
 
-    @Query("SELECT t FROM PosTransaction t WHERE " +
-            "(:stationId IS NULL OR t.stationId = :stationId) AND " +
-            "(:status IS NULL OR t.status = :status) AND " +
-            "(:paymentMethod IS NULL OR t.paymentMethod = :paymentMethod) AND " +
-            "(:startDate IS NULL OR t.createdAt >= :startDate) AND " +
-            "(:endDate IS NULL OR t.createdAt <= :endDate)")
-    List<PosTransaction> findTransactionsForReport(
-            @Param("stationId") String stationId,
-            @Param("status") TransactionStatus status,
-            @Param("paymentMethod") PaymentMethod paymentMethod,
-            @Param("startDate") Instant startDate,
-            @Param("endDate") Instant endDate
-    );
+    /**
+     * Loads filtered transactions for operational reporting without passing untyped null parameters to PostgreSQL.
+     */
+    default List<PosTransaction> findTransactionsForReport(
+            String stationId,
+            TransactionStatus status,
+            PaymentMethod paymentMethod,
+            Instant startDate,
+            Instant endDate
+    ) {
+        return findAll(buildFilterSpec(stationId, null, status, paymentMethod, null, startDate, endDate));
+    }
+
+    private static Specification<PosTransaction> buildFilterSpec(
+            String stationId,
+            String cashierId,
+            TransactionStatus status,
+            PaymentMethod paymentMethod,
+            String cabinNumber,
+            Instant startDate,
+            Instant endDate
+    ) {
+        return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (stationId != null) {
+                predicates.add(cb.equal(root.get("stationId"), stationId));
+            }
+            if (cashierId != null) {
+                predicates.add(cb.equal(root.get("cashierId"), cashierId));
+            }
+            if (status != null) {
+                predicates.add(cb.equal(root.get("status"), status));
+            }
+            if (paymentMethod != null) {
+                predicates.add(cb.equal(root.get("paymentMethod"), paymentMethod));
+            }
+            if (cabinNumber != null) {
+                predicates.add(cb.equal(root.get("cabinNumber"), cabinNumber));
+            }
+            if (startDate != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), startDate));
+            }
+            if (endDate != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), endDate));
+            }
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+    }
 }

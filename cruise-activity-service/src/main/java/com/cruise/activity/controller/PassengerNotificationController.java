@@ -24,14 +24,20 @@ public class PassengerNotificationController {
     @GetMapping
     public ApiResponse<List<PassengerNotificationDto>> getNotifications(
             @PathVariable Long passengerId,
-            @RequestParam(required = false) NotificationCategory category
+            @RequestParam(required = false) NotificationCategory category,
+            jakarta.servlet.http.HttpServletRequest request
     ) {
+        com.cruise.activity.security.PassengerOwnershipSupport.verifyPassengerAccess(request, passengerId);
         return ApiResponse.ok("Lấy danh sách thông báo thành công",
                 notificationService.getNotifications(passengerId, category));
     }
 
     @GetMapping("/summary")
-    public ApiResponse<NotificationSummaryDto> getNotificationSummary(@PathVariable Long passengerId) {
+    public ApiResponse<NotificationSummaryDto> getNotificationSummary(
+            @PathVariable Long passengerId,
+            jakarta.servlet.http.HttpServletRequest request
+    ) {
+        com.cruise.activity.security.PassengerOwnershipSupport.verifyPassengerAccess(request, passengerId);
         return ApiResponse.ok("Lấy thống kê thông báo thành công",
                 notificationService.getNotificationSummary(passengerId));
     }
@@ -39,14 +45,20 @@ public class PassengerNotificationController {
     @PostMapping("/{notifId}/read")
     public ApiResponse<PassengerNotificationDto> markAsRead(
             @PathVariable Long passengerId,
-            @PathVariable Long notifId
+            @PathVariable Long notifId,
+            jakarta.servlet.http.HttpServletRequest request
     ) {
+        com.cruise.activity.security.PassengerOwnershipSupport.verifyPassengerAccess(request, passengerId);
         return ApiResponse.ok("Đánh dấu đã đọc thành công",
                 notificationService.markAsRead(passengerId, notifId));
     }
 
     @PostMapping("/read-all")
-    public ApiResponse<Void> markAllAsRead(@PathVariable Long passengerId) {
+    public ApiResponse<Void> markAllAsRead(
+            @PathVariable Long passengerId,
+            jakarta.servlet.http.HttpServletRequest request
+    ) {
+        com.cruise.activity.security.PassengerOwnershipSupport.verifyPassengerAccess(request, passengerId);
         notificationService.markAllAsRead(passengerId);
         return ApiResponse.ok("Đánh dấu toàn bộ thông báo đã đọc thành công", null);
     }

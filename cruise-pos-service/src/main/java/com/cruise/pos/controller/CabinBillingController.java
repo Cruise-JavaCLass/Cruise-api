@@ -21,6 +21,11 @@ public class CabinBillingController {
     private final CabinBillingSplitService billingSplitService;
     private final CabinCreditLimitEngine creditLimitEngine;
 
+    @GetMapping
+    public ApiResponse<List<CabinMemberDto>> getCabinBillingOverview() {
+        return ApiResponse.ok("Cabin billing overview", List.of());
+    }
+
     @GetMapping("/{cabinNumber}/members")
     public ApiResponse<List<CabinMemberDto>> getCabinMembers(@PathVariable("cabinNumber") String cabinNumber) {
         List<CabinMemberDto> members = billingSplitService.getCabinMembers(cabinNumber);

@@ -19,11 +19,23 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordService passwordService;
     private final JwtService jwtService;
+    private final PassengerVerificationClient passengerVerificationClient;
 
     public AuthService(UserRepository userRepository, PasswordService passwordService, JwtService jwtService) {
+        this(userRepository, passwordService, jwtService, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public AuthService(
+            UserRepository userRepository,
+            PasswordService passwordService,
+            JwtService jwtService,
+            @org.springframework.lang.Nullable PassengerVerificationClient passengerVerificationClient
+    ) {
         this.userRepository = userRepository;
         this.passwordService = passwordService;
         this.jwtService = jwtService;
+        this.passengerVerificationClient = passengerVerificationClient;
     }
 
     /**
@@ -66,6 +78,68 @@ public class AuthService {
                 .refreshExpiresIn(tokenPair.getRefreshExpiresIn())
                 .user(user)
                 .build();
+    }
+
+    /**
+     * Xác thực hành khách bằng số phòng và thông tin đặt chỗ, sau đó cấp JWT role PASSENGER.
+     */
+    public LoginResponse loginPassenger(PassengerLoginRequest request) {
+        if (passengerVerificationClient == null) {
+            throw new IllegalStateException("Passenger verification service unavailable");
+        }
+        VerifiedPassengerDto passenger = passengerVerificationClient
+                .verify(request.getCabinNumber().trim(), request.getVerification().trim())
+                .orElseThrow(() -> new IllegalArgumentException("Thông tin phòng hoặc mã xác thực không chính xác"));
+
+        String passengerUsername = String.valueOf(passenger.id());
+        User user = userRepository.findByUsername(passengerUsername)
+                .map(existing -> syncPassengerUser(existing, passenger))
+                .orElseGet(() -> createPassengerUser(passengerUsername, passenger));
+
+        if (!Boolean.TRUE.equals(user.getActive())) {
+            throw new IllegalStateException("Account is inactive or disabled");
+        }
+
+        TokenPair tokenPair = jwtService.generateTokenPair(user);
+        return LoginResponse.builder()
+                .accessToken(tokenPair.getAccessToken())
+                .refreshToken(tokenPair.getRefreshToken())
+                .tokenType(tokenPair.getTokenType())
+                .expiresIn(tokenPair.getExpiresIn())
+                .refreshExpiresIn(tokenPair.getRefreshExpiresIn())
+                .user(user)
+                .build();
+    }
+
+    private User syncPassengerUser(User existing, VerifiedPassengerDto passenger) {
+        if (existing.getRole() != com.cruise.common.enums.Role.PASSENGER) {
+            throw new IllegalStateException("Account role conflict for passenger identity");
+        }
+        if (passenger.fullName() != null && !passenger.fullName().isBlank()) {
+            existing.setFullName(passenger.fullName());
+        }
+        existing.setCabinNumber(passenger.cabinNumber());
+        existing.setRfidTag(passenger.rfidTag());
+        return userRepository.save(existing);
+    }
+
+    private User createPassengerUser(String username, VerifiedPassengerDto passenger) {
+        String candidateEmail = passenger.email() != null && !passenger.email().isBlank()
+                && userRepository.findByEmail(passenger.email()).isEmpty()
+                ? passenger.email()
+                : "passenger." + username + "@guest.cruise.local";
+        String generatedSecret = "P@" + java.util.UUID.randomUUID() + "A1!";
+        User created = User.builder()
+                .username(username)
+                .password(passwordService.hashPassword(generatedSecret))
+                .fullName(passenger.fullName() != null ? passenger.fullName() : "Guest " + username)
+                .email(candidateEmail)
+                .role(com.cruise.common.enums.Role.PASSENGER)
+                .cabinNumber(passenger.cabinNumber())
+                .rfidTag(passenger.rfidTag())
+                .active(true)
+                .build();
+        return userRepository.save(created);
     }
 
     /**

@@ -62,6 +62,22 @@ public class EmbarkationService {
         throw new ResourceNotFoundException("Không tìm thấy thông tin hành khách với từ khóa: " + cleanKeyword);
     }
 
+    public PassengerEmbarkationProfileDto submitHealthDeclaration(Long passengerId, HealthDeclarationRequest request) {
+        Passenger passenger = passengerRepository.findByIdForUpdate(passengerId)
+                .filter(Passenger::getActive)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hành khách với ID: " + passengerId));
+
+        boolean completed = request != null && Boolean.TRUE.equals(request.getHealthDeclarationCompleted());
+        boolean hasSymptoms = request != null && Boolean.TRUE.equals(request.getHasHealthSymptoms());
+
+        passenger.setHealthDeclarationCompleted(completed);
+        Passenger saved = passengerRepository.save(passenger);
+        log.info("Health declaration updated: passengerId={}, completed={}, hasSymptoms={}",
+                passengerId, completed, hasSymptoms);
+
+        return toProfileDto(saved);
+    }
+
     public EmbarkationCheckInResponse processCheckIn(Long passengerId, EmbarkationCheckInRequest request) {
         Passenger passenger = passengerRepository.findByIdForUpdate(passengerId)
                 .filter(Passenger::getActive)

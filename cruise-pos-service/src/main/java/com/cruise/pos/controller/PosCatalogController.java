@@ -71,7 +71,7 @@ public class PosCatalogController {
     /**
      * Returns products matching the optional filters with the requested pagination and sorting.
      */
-    @GetMapping("/products")
+    @GetMapping({"/products", "/catalog"})
     public ApiResponse<Page<ProductDto>> getProducts(
             @RequestParam(required = false) Long outletId,
             @RequestParam(required = false) Long categoryId,

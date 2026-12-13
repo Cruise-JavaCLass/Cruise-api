@@ -23,8 +23,8 @@ public interface VoyageFinancialClosureRepository extends JpaRepository<VoyageFi
     @Query("SELECT v FROM VoyageFinancialClosure v WHERE " +
            "(:status IS NULL OR v.status = :status) AND " +
            "(:shipId IS NULL OR v.shipId = :shipId) AND " +
-           "(:search IS NULL OR LOWER(v.voyageNumber) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           " OR LOWER(v.itineraryName) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "(:search IS NULL OR LOWER(v.voyageNumber) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) " +
+           " OR LOWER(v.itineraryName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))) " +
            "ORDER BY v.voyageEndDate DESC, v.id DESC")
     Page<VoyageFinancialClosure> searchVoyages(
             @Param("status") VoyageFinancialStatus status,

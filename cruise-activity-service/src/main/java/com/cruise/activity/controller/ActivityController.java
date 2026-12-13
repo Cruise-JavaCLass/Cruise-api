@@ -217,8 +217,10 @@ public class ActivityController {
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<com.cruise.activity.dto.ActivityRegistrationResponse> registerActivity(
             @PathVariable Long id,
-            @Valid @RequestBody com.cruise.activity.dto.ActivityRegistrationRequest request
+            @Valid @RequestBody com.cruise.activity.dto.ActivityRegistrationRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest
     ) {
+        com.cruise.activity.security.PassengerOwnershipSupport.verifyPassengerAccess(httpRequest, request.getPassengerId());
         return ApiResponse.ok("Đăng ký hoạt động thành công",
                 registrationService.registerActivity(id, request));
     }
@@ -231,10 +233,13 @@ public class ActivityController {
             @PathVariable Long id,
             @PathVariable Long registrationId,
             @RequestParam(required = false) Long passengerId,
-            @RequestParam(required = false) String reason
+            @RequestParam(required = false) String reason,
+            jakarta.servlet.http.HttpServletRequest httpRequest
     ) {
+        Long effectiveId = com.cruise.activity.security.PassengerOwnershipSupport
+                .resolveEffectivePassengerId(httpRequest, passengerId);
         return ApiResponse.ok("Hủy đăng ký hoạt động thành công",
-                registrationService.cancelRegistration(id, registrationId, passengerId, reason));
+                registrationService.cancelRegistration(id, registrationId, effectiveId, reason));
     }
 
     /**
@@ -283,10 +288,13 @@ public class ActivityController {
     @GetMapping("/{id}/registrations/my")
     public ApiResponse<List<com.cruise.activity.dto.PassengerRegistrationDto>> getMyRegistrations(
             @PathVariable Long id,
-            @RequestParam Long passengerId
+            @RequestParam(required = false) Long passengerId,
+            jakarta.servlet.http.HttpServletRequest httpRequest
     ) {
+        Long effectiveId = com.cruise.activity.security.PassengerOwnershipSupport
+                .resolveEffectivePassengerId(httpRequest, passengerId);
         return ApiResponse.ok("Lấy danh sách hoạt động đã đăng ký thành công",
-                registrationService.getMyRegistrations(passengerId));
+                registrationService.getMyRegistrations(effectiveId));
     }
 
     /**

@@ -32,9 +32,9 @@ public interface ServiceRecoveryCaseRepository extends JpaRepository<ServiceReco
     @Query("SELECT c FROM ServiceRecoveryCase c WHERE " +
            "(:status IS NULL OR c.status = :status) AND " +
            "(:severity IS NULL OR c.severity = :severity) AND " +
-           "(:search IS NULL OR LOWER(c.caseNumber) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           " OR LOWER(c.passengerName) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           " OR LOWER(c.cabinNumber) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "(:search IS NULL OR LOWER(c.caseNumber) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) " +
+           " OR LOWER(c.passengerName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) " +
+           " OR LOWER(c.cabinNumber) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))) " +
            "ORDER BY c.createdAt DESC")
     Page<ServiceRecoveryCase> searchCases(
             @Param("status") ServiceRecoveryCaseStatus status,

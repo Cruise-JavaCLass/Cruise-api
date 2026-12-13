@@ -36,3 +36,10 @@ jwt:
     expiration-millis: ${JWT_ACCESS_EXPIRATION_MILLIS:86400000} # 24 giờ
   refresh-token:
     expiration-millis: ${JWT_REFRESH_EXPIRATION_MILLIS:604800000} # 7 ngày
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /docs
+    persist-authorization: true

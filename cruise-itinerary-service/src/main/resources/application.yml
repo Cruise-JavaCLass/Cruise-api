@@ -32,3 +32,10 @@ app:
   seeder:
     enabled: ${SEEDER_ENABLED:true}
 
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /docs
+    persist-authorization: true
+

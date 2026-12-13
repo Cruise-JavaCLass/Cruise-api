@@ -118,5 +118,6 @@ SELECT setval(pg_get_serial_sequence('shore_excursions', 'id'), COALESCE((SELECT
 SELECT setval(pg_get_serial_sequence('rfid_card_inventory', 'id'), COALESCE((SELECT MAX(id) FROM rfid_card_inventory), 1));
 SELECT setval(pg_get_serial_sequence('solas_muster_incidents', 'id'), COALESCE((SELECT MAX(id) FROM solas_muster_incidents), 1));
 SELECT setval(pg_get_serial_sequence('passenger_notifications', 'id'), COALESCE((SELECT MAX(id) FROM passenger_notifications), 1));
+SELECT setval(pg_get_serial_sequence('passengers', 'id'), COALESCE((SELECT MAX(id) FROM passengers), 1));
 
 COMMIT;

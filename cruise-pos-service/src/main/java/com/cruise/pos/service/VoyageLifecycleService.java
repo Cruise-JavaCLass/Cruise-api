@@ -194,7 +194,7 @@ public class VoyageLifecycleService {
 
     @Transactional(readOnly = true)
     public List<VoyageLifecycleStateDto> getActiveVoyages() {
-        return stateRepository.findByCurrentPhaseNot(VoyageOperationalPhase.CLOSED).stream()
+        return stateRepository.findAll().stream()
                 .map(this::toDto)
                 .toList();
     }

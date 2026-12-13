@@ -64,6 +64,27 @@ public class AuthController {
     }
 
     /**
+     * Endpoint đăng nhập dành cho Hành khách qua số phòng và mã xác thực
+     * POST /api/auth/passenger-login
+     */
+    @PostMapping("/passenger-login")
+    public ResponseEntity<ApiResponse<LoginResponse>> loginPassenger(@Valid @RequestBody PassengerLoginRequest request) {
+        if (authService == null) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(ApiResponse.error("Auth service unavailable"));
+        }
+        try {
+            LoginResponse response = authService.loginPassenger(request);
+            return ResponseEntity.ok(ApiResponse.ok("Passenger login successful", response));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error(ex.getMessage()));
+        } catch (IllegalStateException ex) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(ApiResponse.error(ex.getMessage()));
+        }
+    }
+
+    /**
      * Endpoint đăng xuất và vô hiệu hóa token hiện tại
      * POST /api/auth/logout
      */

@@ -27,7 +27,7 @@ public interface CabinFolioAccountRepository extends JpaRepository<CabinFolioAcc
     Page<CabinFolioAccount> findByStatus(FolioStatus status, Pageable pageable);
 
     @Query("SELECT f FROM CabinFolioAccount f WHERE " +
-           "(:search IS NULL OR LOWER(f.cabinNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(f.primaryGuestName) LIKE LOWER(CONCAT('%', :search, '%'))) AND " +
+           "(:search IS NULL OR LOWER(f.cabinNumber) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR LOWER(f.primaryGuestName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))) AND " +
            "(:status IS NULL OR f.status = :status)")
     Page<CabinFolioAccount> findWithFilter(@Param("search") String search, @Param("status") FolioStatus status, Pageable pageable);
 }

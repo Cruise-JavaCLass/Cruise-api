@@ -33,10 +33,10 @@ public class PosCashDropController {
         return ApiResponse.ok("Mid-shift cash drop recorded successfully", response);
     }
 
-    @GetMapping("/{id}/cash-drops")
+    @GetMapping({"/cash-drops", "/{id}/cash-drops"})
     @PreAuthorize("hasAnyRole('POS_STAFF', 'OPERATIONS_MANAGER', 'SYSTEM_ADMIN')")
-    public ApiResponse<List<PosCashDrop>> getCashDrops(@PathVariable("id") Long shiftId) {
-        List<PosCashDrop> drops = cashDropService.getCashDropsByShift(shiftId);
+    public ApiResponse<List<PosCashDrop>> getCashDrops(@PathVariable(value = "id", required = false) Long shiftId) {
+        List<PosCashDrop> drops = (shiftId != null) ? cashDropService.getCashDropsByShift(shiftId) : List.of();
         return ApiResponse.ok("Cash drop records fetched successfully", drops);
     }
 }

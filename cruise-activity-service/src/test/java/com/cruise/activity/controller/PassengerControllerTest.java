@@ -280,4 +280,41 @@ class PassengerControllerTest {
                 .andExpect(jsonPath("$.data.passengerId").value(1))
                 .andExpect(jsonPath("$.data.fullName").value("Nguyễn Văn Minh"));
     }
+
+    @Test
+    @DisplayName("POST /api/activities/passengers/verify - Xác thực hành khách thành công và từ chối sai thông tin")
+    void verifyPassengerCredentialsTest() throws Exception {
+        PassengerResponse response = PassengerResponse.builder()
+                .id(1L)
+                .tourId(1L)
+                .fullName("Nguyễn Văn Minh")
+                .cabinNumber("402")
+                .build();
+        when(passengerService.verifyPassengerCredentials("402", "Nguyễn Văn Minh")).thenReturn(response);
+        when(passengerService.verifyPassengerCredentials("402", "wrong"))
+                .thenThrow(new com.cruise.activity.exception.ResourceNotFoundException("Not found"));
+
+        mockMvc.perform(post("/api/activities/passengers/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cabinNumber\":\"402\",\"verification\":\"Nguyễn Văn Minh\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id").value(1));
+
+        mockMvc.perform(post("/api/activities/passengers/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cabinNumber\":\"402\",\"verification\":\"wrong\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    @DisplayName("GET /api/activities/passengers/{id}/summary - Chặn PASSENGER truy cập ID hành khách khác")
+    void passengerOwnershipBlockedForDifferentId() throws Exception {
+        var caller = new com.cruise.common.security.VerifiedCaller(
+                50L, "1", com.cruise.common.enums.Role.PASSENGER);
+        mockMvc.perform(get("/api/activities/passengers/2/summary")
+                        .requestAttr(com.cruise.common.security.VerifiedCaller.ATTRIBUTE, caller))
+                .andExpect(status().isForbidden());
+    }
 }

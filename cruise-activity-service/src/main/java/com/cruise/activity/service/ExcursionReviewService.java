@@ -98,6 +98,11 @@ public class ExcursionReviewService {
     }
 
     @Transactional(readOnly = true)
+    public Page<ExcursionReviewResponse> getAllReviews(Pageable pageable) {
+        return reviewRepository.findAll(pageable).map(this::mapToResponse);
+    }
+
+    @Transactional(readOnly = true)
     public Page<ExcursionReviewResponse> getReviewsByExcursion(Long excursionId, Pageable pageable) {
         if (!excursionRepository.existsById(excursionId)) {
             throw new ResourceNotFoundException("Shore Excursion không tồn tại với ID: " + excursionId);

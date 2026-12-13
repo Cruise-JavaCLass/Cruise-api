@@ -23,6 +23,18 @@ public class EmbarkationController {
                 embarkationService.lookupPassenger(keyword));
     }
 
+    @PostMapping("/{id}/embarkation/health-declaration")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<PassengerEmbarkationProfileDto> submitHealthDeclaration(
+            @PathVariable Long id,
+            @Valid @RequestBody HealthDeclarationRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest
+    ) {
+        com.cruise.activity.security.PassengerOwnershipSupport.verifyPassengerAccess(httpRequest, id);
+        return ApiResponse.ok("Cập nhật khai báo y tế thành công",
+                embarkationService.submitHealthDeclaration(id, request));
+    }
+
     @PostMapping("/{id}/embarkation/check-in")
     @ResponseStatus(HttpStatus.OK)
     public ApiResponse<EmbarkationCheckInResponse> checkIn(

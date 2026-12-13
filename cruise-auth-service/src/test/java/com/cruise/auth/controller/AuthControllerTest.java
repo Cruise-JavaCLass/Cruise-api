@@ -592,4 +592,42 @@ class AuthControllerTest {
                 org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
                 nullController.issueTokenPair(null).getStatusCode());
     }
+
+    @Test
+    @DisplayName("POST /api/auth/passenger-login returns 200 OK with PASSENGER JWT")
+    void testPassengerLogin_Success() throws Exception {
+        User passengerUser = User.builder().username("1").fullName("Nguyễn Văn Minh").role(Role.PASSENGER).build();
+        passengerUser.setId(50L);
+        LoginResponse loginResponse = LoginResponse.builder()
+                .accessToken("passenger-access-jwt")
+                .refreshToken("passenger-refresh-jwt")
+                .tokenType("Bearer")
+                .expiresIn(86400L)
+                .user(passengerUser)
+                .build();
+
+        when(authService.loginPassenger(any(PassengerLoginRequest.class))).thenReturn(loginResponse);
+
+        mockMvc.perform(post("/api/auth/passenger-login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cabinNumber\":\"402\",\"verification\":\"Nguyễn Văn Minh\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.accessToken").value("passenger-access-jwt"))
+                .andExpect(jsonPath("$.data.user.role").value("PASSENGER"))
+                .andExpect(jsonPath("$.data.user.username").value("1"));
+    }
+
+    @Test
+    @DisplayName("POST /api/auth/passenger-login returns 401 UNAUTHORIZED when verification fails")
+    void testPassengerLogin_Invalid() throws Exception {
+        when(authService.loginPassenger(any(PassengerLoginRequest.class)))
+                .thenThrow(new IllegalArgumentException("Thông tin phòng hoặc mã xác thực không chính xác"));
+
+        mockMvc.perform(post("/api/auth/passenger-login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cabinNumber\":\"402\",\"verification\":\"wrong\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false));
+    }
 }

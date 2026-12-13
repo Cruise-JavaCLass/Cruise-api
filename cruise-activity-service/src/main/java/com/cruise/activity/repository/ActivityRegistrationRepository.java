@@ -35,8 +35,8 @@ public interface ActivityRegistrationRepository extends JpaRepository<ActivityRe
 
     @Query("SELECT r FROM ActivityRegistration r WHERE r.activityId = :activityId AND r.active = true " +
             "AND (:status IS NULL OR r.status = :status) " +
-            "AND (:keyword IS NULL OR LOWER(r.passengerName) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-            "     OR LOWER(r.cabinNumber) LIKE LOWER(CONCAT('%', :keyword, '%')))")
+            "AND (:keyword IS NULL OR LOWER(r.passengerName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+            "     OR LOWER(r.cabinNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))")
     Page<ActivityRegistration> findRosterPaged(
             @Param("activityId") Long activityId,
             @Param("keyword") String keyword,

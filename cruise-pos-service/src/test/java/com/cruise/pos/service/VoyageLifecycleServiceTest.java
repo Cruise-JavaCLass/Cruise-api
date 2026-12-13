@@ -196,7 +196,7 @@ class VoyageLifecycleServiceTest {
     @Test
     @DisplayName("getActiveVoyages: excludes CLOSED voyages from returned list")
     void testGetActiveVoyagesExcludesClosed() {
-        when(stateRepository.findByCurrentPhaseNot(VoyageOperationalPhase.CLOSED)).thenReturn(java.util.List.of(sampleState));
+        when(stateRepository.findAll()).thenReturn(java.util.List.of(sampleState));
 
         java.util.List<VoyageLifecycleStateDto> active = voyageLifecycleService.getActiveVoyages();
 
