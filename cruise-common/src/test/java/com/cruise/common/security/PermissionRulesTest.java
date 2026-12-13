@@ -108,5 +108,18 @@ class PermissionRulesTest {
             assertThat(policy.requirement(forbidden[0], forbidden[1]).allows(Role.PASSENGER))
                     .as("%s %s", forbidden[0], forbidden[1]).isFalse();
         }
+    @Test
+    void passengerEndpointsRequireAuthenticatedAndDenyMutations() {
+        var readSelfRule = policy.requirement("GET", "/api/v1/passenger/me/profile");
+        assertThat(readSelfRule.mode()).isEqualTo(AccessRequirement.Mode.AUTHENTICATED);
+
+        var readFolioRule = policy.requirement("GET", "/api/v1/passenger/5001/folio");
+        assertThat(readFolioRule.mode()).isEqualTo(AccessRequirement.Mode.AUTHENTICATED);
+
+        var writeRule = policy.requirement("POST", "/api/v1/passenger/me/profile");
+        assertThat(writeRule.mode()).isEqualTo(AccessRequirement.Mode.DENY);
+
+        var writeFolioRule = policy.requirement("POST", "/api/v1/passenger/5001/folio");
+        assertThat(writeFolioRule.mode()).isEqualTo(AccessRequirement.Mode.DENY);
     }
 }
